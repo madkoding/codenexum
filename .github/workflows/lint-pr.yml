@@ -14,27 +14,30 @@ jobs:
   conventional-title:
     name: Conventional Commits title
     runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v7
-      - name: Setup bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
       - name: Setup node
         uses: actions/setup-node@v7
         with:
           node-version: 22
+      # commitlint is installed outside the repo: npm can't read the root
+      # package.json, whose bun workspaces use the `workspace:` protocol.
       - name: Install commitlint
         run: |
-          npm install --no-save \
+          mkdir -p "$RUNNER_TEMP/commitlint"
+          cd "$RUNNER_TEMP/commitlint"
+          npm init -y > /dev/null
+          npm install --no-save --no-audit --no-fund \
             @commitlint/cli@^19 \
             @commitlint/config-conventional@^19
+          cp "$GITHUB_WORKSPACE/commitlint.config.cjs" .
+      # The PR title becomes the squash commit on develop, so it is what we lint.
       - name: Lint PR title
-        if: github.event_name == 'pull_request'
-        uses: wagoid/commitlint-github-action@v6
-        with:
-          configFile: commitlint.config.cjs
-          failOnWarning: true
+        working-directory: ${{ runner.temp }}/commitlint
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | npx --no-install commitlint --config commitlint.config.cjs
 
   template-check:
     name: PR template filled
