@@ -1,4 +1,4 @@
-{
+module.exports = {
   "extends": ["@commitlint/config-conventional"],
   "rules": {
     "type-enum": [
@@ -28,4 +28,4 @@
     ],
     "header-max-length": [2, "always", 100]
   }
-}
+};
