@@ -651,22 +651,22 @@ async function flushTurnSavings(sessionID: string) {
   turnSavings.delete(sessionID);
 }
 
-let pluginLog: (
-  msg: string,
-  level?: "debug" | "info" | "warn" | "error",
-) => void = () => {};
 let pluginClient: PluginInput["client"] | null = null;
+// Sends to opencode's log once plugin() has set the client; a no-op before that.
+function pluginLog(
+  msg: string,
+  level: "debug" | "info" | "warn" | "error" = "info",
+): void {
+  try {
+    const body: any = { service: "codenexum", level, message: msg };
+    pluginClient?.app.log({ body }).catch(() => {});
+  } catch {}
+}
 let pluginDirectory: string = process.cwd();
 
 export const plugin: Plugin = async (input: PluginInput) => {
   pluginClient = input.client;
   pluginDirectory = input.directory || process.cwd();
-  pluginLog = (msg, level = "info") => {
-    try {
-      const body: any = { service: "codenexum", level, message: msg };
-      pluginClient?.app.log({ body }).catch(() => {});
-    } catch {}
-  };
   pluginLog(`plugin loaded, cwd=${pluginDirectory}`);
   loadPersistentCache(true);
   void ensureProjectIndexed(pluginDirectory);
