@@ -26,3 +26,48 @@ test("ConversationContext keeps only recent terms", () => {
   expect(terms.length).toBeLessThanOrEqual(10);
   delete process.env.CODENEXUM_SMART_READ;
 });
+
+test("ConversationContext trims to the most recent maxTerms terms", () => {
+  const prev = process.env.CODENEXUM_SMART_READ;
+  process.env.CODENEXUM_SMART_READ = "1";
+  try {
+    const ctx = new ConversationContext(3);
+    ctx.addUserText("alpha bravo charlie");
+    ctx.addUserText("delta echo");
+    // Window of 3: the oldest two terms fall out.
+    expect(ctx.getTerms()).toEqual(["charlie", "delta", "echo"]);
+  } finally {
+    if (prev === undefined) delete process.env.CODENEXUM_SMART_READ;
+    else process.env.CODENEXUM_SMART_READ = prev;
+  }
+});
+
+test("ConversationContext.getTerms de-duplicates repeated terms", () => {
+  const prev = process.env.CODENEXUM_SMART_READ;
+  process.env.CODENEXUM_SMART_READ = "1";
+  try {
+    const ctx = new ConversationContext();
+    ctx.addUserText("login login LOGIN token");
+    expect(ctx.getTerms()).toEqual(["login", "token"]);
+  } finally {
+    if (prev === undefined) delete process.env.CODENEXUM_SMART_READ;
+    else process.env.CODENEXUM_SMART_READ = prev;
+  }
+});
+
+test("ConversationContext.clear forgets all collected terms", () => {
+  const prev = process.env.CODENEXUM_SMART_READ;
+  process.env.CODENEXUM_SMART_READ = "1";
+  try {
+    const ctx = new ConversationContext();
+    ctx.addUserText("refresh session cookie");
+    expect(ctx.getTerms().length).toBe(3);
+    ctx.clear();
+    expect(ctx.getTerms()).toEqual([]);
+    ctx.addUserText("database");
+    expect(ctx.getTerms()).toEqual(["database"]);
+  } finally {
+    if (prev === undefined) delete process.env.CODENEXUM_SMART_READ;
+    else process.env.CODENEXUM_SMART_READ = prev;
+  }
+});
