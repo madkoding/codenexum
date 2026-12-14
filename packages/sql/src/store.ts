@@ -290,7 +290,7 @@ function dbSearchFallback(db: Db, query: string, n: number): SearchResult[] {
   const conds: string[] = [];
   const params: string[] = [];
   for (const t of terms) {
-    const like = `%${t.replace(/[%_]/g, (m) => `\\${m}`)}%`;
+    const like = `%${t.replace(/[%_]/g, "\\$&")}%`;
     conds.push(
       "(LOWER(name) LIKE ? OR LOWER(content) LIKE ? OR LOWER(body) LIKE ?)",
     );
